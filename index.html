@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>СМЕТА.AI — смета за 4 шага</title>
+<style>
+  :root{
+    --bg:#F4F5F7; --card:#fff; --ink:#0D1420; --ink2:#39414D; --mut:#6B7686;
+    --line:#E3E7ED; --line2:#EFF2F6;
+    --acc:#FF5A1F; --acc-soft:#FFF1EB; --acc-line:#FFD2C0;
+    --grn:#0F9D63; --grn-soft:#E9F8F1;
+    --blu:#2563EB; --blu-soft:#EDF3FF;
+    --amb:#B45309; --amb-soft:#FEF5E7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:50;background:rgba(244,245,247,.92);
+    backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:center;gap:12px;height:56px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px;letter-spacing:-.3px}
+  .logo i{width:26px;height:26px;border-radius:8px;background:var(--ink);color:#fff;display:grid;
+    place-items:center;font-style:normal;font-size:12px}
+  .objname{font-size:13px;color:var(--mut);margin-left:6px}
+  .objname b{color:var(--ink);font-weight:600}
+
+  /* ---------- steps ---------- */
+  .steps{display:flex;gap:8px;padding:14px 0 0;overflow-x:auto}
+  .step{
+    flex:1;min-width:150px;display:flex;align-items:center;gap:10px;padding:11px 14px;
+    background:#fff;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;
+    font:inherit;text-align:left;color:var(--mut);transition:.15s
+  }
+  .step:hover{border-color:#C9D1DC}
+  .step .n{width:24px;height:24px;border-radius:50%;background:var(--line2);color:var(--mut);
+    display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+  .step .t{font-size:13px;font-weight:700;white-space:nowrap}
+  .step .t small{display:block;font-size:11px;font-weight:500;color:var(--mut);margin-top:1px}
+  .step.on{border-color:var(--acc);background:var(--acc-soft)}
+  .step.on .n{background:var(--acc);color:#fff}
+  .step.on .t{color:var(--ink)}
+  .step.done .n{background:var(--grn);color:#fff;font-size:0}
+  .step.done .n::after{content:"✓";font-size:11px}
+
+  /* ---------- layout ---------- */
+  .main{display:grid;gap:16px;padding:16px 0 120px;align-items:start}
+  @media(min-width:1000px){.main{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
+  .pane{display:none}
+  .pane.on{display:block}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .card+.card{margin-top:14px}
+  .ch{padding:15px 18px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:10px}
+  .ch h2{font-size:16px;margin:0;letter-spacing:-.2px;font-weight:700}
+  .ch p{margin:3px 0 0;font-size:12.5px;color:var(--mut)}
+  .ch .r{margin-left:auto;font-size:12px;color:var(--mut);flex:none}
+  .cb{padding:16px 18px}
+
+  h1.title{font-size:24px;letter-spacing:-.7px;margin:0 0 4px;font-weight:800}
+  .subtitle{font-size:13.5px;color:var(--mut);margin:0 0 16px}
+
+  /* ---------- big entry cards ---------- */
+  .ways{display:grid;gap:10px}
+  @media(min-width:640px){.ways{grid-template-columns:1fr 1fr 1fr}}
+  .way{
+    display:flex;flex-direction:column;gap:6px;padding:18px 16px;border:1.5px solid var(--line);
+    border-radius:14px;background:#fff;cursor:pointer;font:inherit;text-align:left;transition:.15s
+  }
+  .way:hover{border-color:var(--acc);background:#FFFCFA}
+  .way .ic{font-size:24px;line-height:1}
+  .way b{font-size:14.5px;font-weight:700}
+  .way span{font-size:12.5px;color:var(--mut);line-height:1.4}
+  .way .badge{margin-top:auto;font-size:11px;font-weight:700;color:var(--acc)}
+
+  /* ---------- rooms ---------- */
+  .rooms{display:grid;gap:10px}
+  @media(min-width:700px){.rooms{grid-template-columns:1fr 1fr}}
+  .room{
+    border:1.5px solid var(--line);border-radius:13px;padding:13px;background:#fff;position:relative
+  }
+  .room.bath{border-color:#CFE0F5;background:#FAFCFF}
+  .room-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .room-top input{
+    flex:1;min-width:0;border:none;background:none;font:inherit;font-size:14px;font-weight:700;
+    color:var(--ink);padding:2px 0;border-bottom:1px solid transparent;outline:none
+  }
+  .room-top input:focus{border-bottom-color:var(--acc)}
+  .room-top select{
+    border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:700;
+    padding:4px 6px;background:#fff;color:var(--ink2);cursor:pointer;outline:none
+  }
+  .room-del{
+    width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:#fff;
+    color:var(--mut);cursor:pointer;font-size:14px;line-height:1;display:grid;place-items:center;flex:none
+  }
+  .room-del:hover{border-color:#F3B4B4;color:#C0392B}
+  .dims{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .dim label{display:block;font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;
+    letter-spacing:.4px;margin-bottom:3px}
+  .dim input{
+    width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+    font:inherit;font-size:14px;font-weight:600;outline:none;background:#fff;color:var(--ink);
+    font-variant-numeric:tabular-nums
+  }
+  .dim input:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+  .room-res{margin-top:9px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .room-res b{color:var(--ink);font-weight:700}
+
+  .addroom{
+    display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;
+    border:1.5px dashed #CBD2DC;border-radius:13px;background:#FCFDFE;color:var(--ink2);
+    font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s
+  }
+  .addroom:hover{border-color:var(--acc);color:var(--acc);background:#FFFBF9}
+
+  /* totals of dimensions */
+  .meas{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line2);
+    border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  @media(min-width:560px){.meas{grid-template-columns:repeat(4,1fr)}}
+  .meas div{background:#fff;padding:11px 13px}
+  .meas span{display:block;font-size:10.5px;font-weight:700;color:var(--mut);
+    text-transform:uppercase;letter-spacing:.4px}
+  .meas b{font-size:18px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+
+  /* ---------- works picker ---------- */
+  .cat{margin-bottom:18px}
+  .cat:last-child{margin-bottom:0}
+  .cat-h{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .cat-h .dot{width:8px;height:8px;border-radius:2px;background:var(--acc);flex:none}
+  .cat-h .dot.b{background:var(--blu)} .cat-h .dot.g{background:var(--grn)}
+  .cat-h span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--ink2)}
+  .cat-h .cnt{margin-left:auto;font-size:11.5px;color:var(--mut);font-weight:600}
+
+  .works{display:grid;gap:9px}
+  @media(min-width:720px){.works{grid-template-columns:1fr 1fr}}
+  .w{
+    border:1.5px solid var(--line);border-radius:12px;padding:12px 13px;background:#fff;
+    cursor:pointer;transition:.13s;user-select:none
+  }
+  .w:hover{border-color:#C9D1DC;background:#FCFDFE}
+  .w.on{border-color:var(--acc);background:var(--acc-soft)}
+  .w-top{display:flex;align-items:flex-start;gap:10px}
+  .box{
+    width:19px;height:19px;border-radius:5px;border:1.5px solid #C9D1DC;background:#fff;flex:none;
+    display:grid;place-items:center;margin-top:1px;transition:.13s
+  }
+  .w.on .box{background:var(--acc);border-color:var(--acc)}
+  .box svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2.6;opacity:0;transition:.13s}
+  .w.on .box svg{opacity:1}
+  .w-name{font-size:13.5px;font-weight:700;letter-spacing:-.1px;line-height:1.3}
+  .w-price{font-size:11.5px;color:var(--mut);margin-top:3px;font-variant-numeric:tabular-nums}
+  .w-price b{color:var(--ink2);font-weight:700}
+  .w-sum{margin-left:auto;text-align:right;flex:none}
+  .w-sum .v{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .w-sum .u{font-size:10.5px;color:var(--mut)}
+  .w-qty{
+    display:none;align-items:center;gap:8px;margin-top:10px;padding-top:10px;
+    border-top:1px dashed var(--acc-line);font-size:12px;color:var(--ink2)
+  }
+  .w.on .w-qty{display:flex}
+  .w-qty input{
+    width:72px;padding:4px 7px;border:1px solid var(--line);border-radius:7px;font:inherit;
+    font-size:12.5px;font-weight:700;text-align:right;outline:none;background:#fff;color:var(--ink)
+  }
+  .w-qty input:focus{border-color:var(--acc)}
+  .w-qty .split{margin-left:auto;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .w-qty .split b{color:var(--ink2)}
+
+  /* ---------- sidebar total ---------- */
+  .side{position:sticky;top:72px;display:grid;gap:12px}
+  @media(max-width:999px){
+    .side{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;
+      background:rgba(255,255,255,.97);backdrop-filter:blur(12px);
+      border-top:1px solid var(--line);padding:10px 16px;
+      padding-bottom:calc(10px + env(safe-area-inset-bottom));
+      grid-template-columns:1fr auto;align-items:center;gap:12px}
+    .side .brk,.side .btn-go2{display:none}
+    .side .totalcard{border:none;padding:0;background:none}
+  }
+  .totalcard{background:#0D1420;color:#fff;border-radius:16px;padding:16px 18px}
+  .totalcard .lbl{font-size:11.5px;font-weight:700;color:#93A0B1;text-transform:uppercase;letter-spacing:.5px}
+  .totalcard .sum{font-size:30px;font-weight:800;letter-spacing:-1.4px;margin:3px 0 2px;
+    font-variant-numeric:tabular-nums;line-height:1.1}
+  .totalcard .per{font-size:11.5px;color:#9AA7B7}
+  .brk{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .brk h4{margin:0 0 10px;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+  .brow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;
+    border-bottom:1px solid var(--line2)}
+  .brow:last-child{border-bottom:none;padding-bottom:0}
+  .brow span{color:var(--mut)}
+  .brow b{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  .brow.total{border-top:2px solid var(--ink);border-bottom:none;margin-top:6px;padding-top:10px}
+  .brow.total span{color:var(--ink);font-weight:800;font-size:13.5px}
+  .brow.total b{font-size:17px;letter-spacing:-.4px}
+  .mbar{height:6px;border-radius:3px;background:var(--line2);display:flex;overflow:hidden;margin:10px 0 6px}
+  .mbar .m1{background:var(--acc)} .mbar .m2{background:#0D1420}
+  .mleg{display:flex;gap:12px;font-size:11px;color:var(--mut);flex-wrap:wrap}
+  .mleg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  .mleg .i1{background:var(--acc)} .mleg .i2{background:#0D1420}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;
+    border-radius:11px;border:none;cursor:pointer;font:inherit;font-size:14px;font-weight:700;
+    background:var(--ink);color:#fff;transition:.15s;white-space:nowrap
+  }
+  .btn:hover{background:#222833}
+  .btn.acc{background:var(--acc)} .btn.acc:hover{background:#EE4D13}
+  .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+  .btn.ghost:hover{background:#F7F8FA}
+  .btn.sm{padding:8px 14px;font-size:12.5px}
+  .btn.wide{width:100%}
+  .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  @media(max-width:560px){.actions .btn{flex:1}}
+
+  /* ---------- camera modal ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:200;background:rgba(13,20,32,.7);display:none;
+    align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)
+  }
+  .modal.on{display:flex}
+  .modal .box2{background:#fff;border-radius:18px;max-width:400px;width:100%;overflow:hidden}
+  .camview{
+    height:230px;background:linear-gradient(165deg,#2C3542,#151B26);position:relative;
+    display:flex;align-items:center;justify-content:center
+  }
+  .camview svg{position:absolute;inset:0;width:100%;height:100%}
+  .camview .t{
+    position:absolute;background:var(--acc);color:#fff;font-size:11px;font-weight:800;
+    padding:3px 8px;border-radius:6px;white-space:nowrap
+  }
+  .camview .t.w{background:rgba(255,255,255,.95);color:var(--ink)}
+  .modal .mb{padding:16px 18px}
+  .modal .mb h3{margin:0 0 4px;font-size:16px}
+  .modal .mb p{margin:0 0 12px;font-size:12.5px;color:var(--mut)}
+
+  /* ---------- smeta table ---------- */
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;
+    color:var(--mut);font-weight:800;padding:9px 10px;border-bottom:1px solid var(--line);
+    white-space:nowrap;background:#fff}
+  .tbl td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+  .tbl .r{text-align:right}
+  .tbl tr.sec td{background:#F7F9FB;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;
+    font-weight:800;color:var(--ink2)}
+  .tbl tr.sum td{background:#FBFCFD;font-weight:800}
+  .tbl tr.tot td{background:var(--ink);color:#fff;font-weight:800;font-size:14px}
+  .scroll{overflow-x:auto}
+  .scroll .tbl{min-width:640px}
+
+  .empty{
+    text-align:center;padding:34px 20px;color:var(--mut);font-size:13.5px
+  }
+  .empty .e{font-size:28px;margin-bottom:8px}
+
+
+  /* ---------- база материалов ---------- */
+  .hbtn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;
+    border:1.5px solid var(--line);border-radius:9px;background:#fff;cursor:pointer;
+    font:inherit;font-size:12.5px;font-weight:700;color:var(--ink2)}
+  .hbtn:hover{border-color:var(--ink);color:var(--ink)}
+  .sheet{position:fixed;inset:0;z-index:250;background:var(--bg);display:none;overflow-y:auto}
+  .sheet.on{display:block}
+  .sheet-h{position:sticky;top:0;background:rgba(244,245,247,.96);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);z-index:2}
+  .sheet-h .in{max-width:1100px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:12px}
+  .sheet-h h2{margin:0;font-size:18px;letter-spacing:-.4px}
+  .sheet-h p{margin:2px 0 0;font-size:12.5px;color:var(--mut)}
+  .sheet-b{max-width:1100px;margin:0 auto;padding:16px}
+  .mtbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;
+    border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .mtbl th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;
+    color:var(--mut);font-weight:800;padding:11px 12px;border-bottom:1px solid var(--line);
+    background:#FBFCFD;white-space:nowrap}
+  .mtbl td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+  .mtbl tr:last-child td{border-bottom:none}
+  .mtbl .r{text-align:right}
+  .mtbl .buy{width:96px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;
+    font:inherit;font-size:13px;font-weight:700;text-align:right;outline:none;
+    font-variant-numeric:tabular-nums;background:#fff;color:var(--ink)}
+  .mtbl .buy:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+  .mrg{font-weight:800;color:var(--grn);white-space:nowrap}
+  .mrg.low{color:var(--amb)}
+  .sup{font-size:11.5px;color:var(--mut);white-space:nowrap}
+  .mtbl .scrollwrap{overflow-x:auto}
+  .mtotal{margin-top:14px;display:grid;gap:1px;background:var(--line);border:1px solid var(--line);
+    border-radius:14px;overflow:hidden;grid-template-columns:1fr 1fr}
+  @media(min-width:700px){.mtotal{grid-template-columns:repeat(4,1fr)}}
+  .mtotal div{background:#fff;padding:14px 16px}
+  .mtotal span{display:block;font-size:10.5px;font-weight:800;color:var(--mut);
+    text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+  .mtotal b{font-size:19px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .mtotal b.g{color:var(--grn)}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:90px;transform:translate(-50%,14px);opacity:0;pointer-events:none;
+    background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;padding:11px 16px;border-radius:10px;
+    z-index:300;transition:.22s;max-width:calc(100vw - 32px);text-align:center
+  }
+  .toast.show{transform:translate(-50%,0);opacity:1}
+  @media(min-width:1000px){.toast{bottom:26px}}
+  .main > div:first-child{min-width:0}
+  @media(max-width:999px){
+    .side{grid-template-columns:minmax(0,1fr)}
+    .side .totalcard{color:var(--ink)}
+    .side .totalcard .lbl,.side .totalcard .per{color:var(--mut)}
+    .side .totalcard .sum{font-size:24px;overflow-wrap:anywhere}
+  }
+  @media(max-width:560px){
+    .hd{height:auto;min-height:56px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding-block:8px}
+    .hd .hbtn{grid-column:2;grid-row:1;min-height:44px}
+    .objname{grid-column:1 / -1;margin-left:0}
+    .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+    .step{min-width:0;min-height:44px;justify-content:center;gap:4px;padding:7px 3px}
+    .step .n{width:19px;height:19px;font-size:10px}
+    .step .t{font-size:11px;white-space:normal}
+    .step .t small{display:none}
+    .dims{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .dim input,.room-name,.room-top select,.w-qty input,.mtbl .buy{font-size:16px}
+    .w-qty{flex-wrap:wrap}
+    .modal .box2{max-height:100%;overflow:auto}
+    .camview .t{left:42%!important}
+    .camview .t.w{left:18.5%!important}
+    .mtotal{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <div class="logo"><i>Σ</i>СМЕТА.AI</div>
+    <div class="objname">Объект: <b>кв. 42, ЖК Северный</b></div>
+    <button class="hbtn" id="openBase">🗂 База материалов</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="steps" id="steps">
+    <button class="step on" data-p="0"><span class="n">1</span><span class="t">Обмеры<small>комнаты и площади</small></span></button>
+    <button class="step" data-p="1"><span class="n">2</span><span class="t">Что делаем<small>выбор работ</small></span></button>
+    <button class="step" data-p="2"><span class="n">3</span><span class="t">Смета<small>материалы и работы</small></span></button>
+  </div>
+
+  <div class="main">
+    <div>
+
+      <!-- ==================== STEP 1: ОБМЕРЫ ==================== -->
+      <div class="pane on" data-p="0">
+        <h1 class="title">Обмеры</h1>
+        <p class="subtitle">Откуда берём размеры — выберите любой способ. Всё можно поправить руками.</p>
+
+        <div class="card">
+          <div class="cb">
+            <div class="ways">
+              <button class="way" id="byPhoto">
+                <span class="ic">📷</span>
+                <b>По фото</b>
+                <span>Снимите комнату — размеры подставятся сами</span>
+                <span class="badge">быстро и без рулетки</span>
+              </button>
+              <button class="way" id="byHand">
+                <span class="ic">✋</span>
+                <b>Вручную</b>
+                <span>Впишите длину и ширину каждой комнаты</span>
+                <span class="badge">самое точное</span>
+              </button>
+              <button class="way" id="byFile">
+                <span class="ic">📄</span>
+                <b>Из файла</b>
+                <span>План квартиры PDF, DWG или IFC-модель</span>
+                <span class="badge">если есть проект</span>
+              </button>
+            </div>
+            <p style="font-size:11.5px;color:var(--mut);margin:10px 0 0;line-height:1.5">
+              По-настоящему в этом макете разбирается только CSV. PDF, DWG и фото — демонстрация
+              сценария: в браузере они не распознаются, для этого нужен сервер.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ch">
+            <div><h2>Комнаты</h2><p>Площади считаются сами, как только введёте размеры</p></div>
+            <span class="r" id="roomCount">6 комнат</span>
+          </div>
+          <div class="cb">
+            <div class="meas" id="meas"></div>
+            <div class="rooms" id="rooms" style="margin-top:14px"></div>
+            <button class="addroom" id="addRoom" style="margin-top:10px">+ Добавить комнату</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn acc" data-goto="1">Дальше — что делаем →</button>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 2: РАБОТЫ ==================== -->
+      <div class="pane" data-p="1">
+        <h1 class="title">Что делаем</h1>
+        <p class="subtitle">Нажимайте на работы — стоимость материалов и работ считается сразу. Объёмы подставляются из обмеров.</p>
+
+        <div class="card">
+          <div class="ch">
+            <div><h2>Выберите работы</h2><p id="selInfo">Ничего не выбрано</p></div>
+            <button class="btn ghost sm" id="selAll">Выбрать всё</button>
+          </div>
+          <div class="cb" id="workCats"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn ghost" data-goto="0">← Обмеры</button>
+          <button class="btn acc" data-goto="2">Смотреть смету →</button>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 3: СМЕТА ==================== -->
+      <div class="pane" data-p="2">
+        <h1 class="title">Смета</h1>
+        <p class="subtitle" id="smetaSub">Собрана из ваших обмеров и выбранных работ</p>
+
+        <div class="card" id="smetaCard">
+          <div class="ch">
+            <div><h2>Локальный сметный расчёт</h2><p>кв. 42 · <span id="smetaArea">70,4</span> м² · НДС 20%</p></div>
+            <label style="margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;
+              color:var(--mut);cursor:pointer;flex:none;font-weight:600">
+              <input type="checkbox" id="intChk" style="width:15px;height:15px;accent-color:var(--acc);cursor:pointer">
+              себестоимость
+            </label>
+            <span class="r" id="smetaPos">0 позиций</span>
+          </div>
+          <div class="scroll">
+            <table class="tbl" id="smetaTable"></table>
+          </div>
+          <div class="cb" id="smetaTotals" style="border-top:1px solid var(--line)"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn ghost" data-goto="1">← Вернуться к работам</button>
+          <button class="btn acc" id="dl">Скачать смету (CSV)</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ==================== SIDEBAR ==================== -->
+    <div class="side">
+      <div class="totalcard">
+        <div class="lbl">Итого по смете</div>
+        <div class="sum" id="sideTotal">0 ₽</div>
+        <div class="per" id="sidePer">выберите работы</div>
+      </div>
+      <div class="brk">
+        <h4>Из чего складывается</h4>
+        <div class="mbar"><span class="m1" id="barMat" style="width:0%"></span><span class="m2" id="barWork" style="width:0%"></span></div>
+        <div class="mleg"><span><i class="i1"></i>материалы</span><span><i class="i2"></i>работы и накладные</span></div>
+        <div style="margin-top:12px">
+          <div class="brow"><span>Материалы</span><b id="bMat">0 ₽</b></div>
+          <div class="brow"><span>Работы</span><b id="bWork">0 ₽</b></div>
+          <div class="brow" style="margin-top:6px;border-top:1px dashed var(--line);padding-top:8px">
+            <span>Себестоимость материалов</span><b id="bCost" style="color:var(--mut)">0 ₽</b></div>
+          <div class="brow"><span>Маржа по материалам</span><b id="bMarg" style="color:var(--grn)">0 ₽</b></div>
+          <div class="brow"><span>Накладные и сметная прибыль</span><b id="bNs">0 ₽</b></div>
+          <div class="brow"><span>НДС 20%</span><b id="bVat">0 ₽</b></div>
+          <div class="brow total"><span>Всего</span><b id="bTot">0 ₽</b></div>
+        </div>
+      </div>
+      <button class="btn acc wide btn-go2" data-goto="2" id="goSmeta">Открыть смету →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CAMERA MODAL ==================== -->
+<div class="modal" id="modal">
+  <div class="box2">
+    <div class="camview">
+      <svg viewBox="0 0 400 230" preserveAspectRatio="none">
+        <path d="M0 230 L0 70 L120 30 L280 30 L400 70 L400 230 Z" fill="#39424F" opacity=".5"/>
+        <path d="M120 30 L120 230 M280 30 L280 230" stroke="#4C5768" stroke-width="1.5" fill="none"/>
+        <path d="M0 70 L120 30 L280 30 L400 70" stroke="#5E6A7C" stroke-width="1.5" fill="none"/>
+        <g stroke="#FF5A1F" stroke-width="2" fill="none">
+          <path d="M132 150 H268"/><path d="M132 144 v12 M268 144 v12"/>
+        </g>
+        <g stroke="#fff" stroke-width="2" fill="none" opacity=".85">
+          <path d="M120 100 V190"/><path d="M114 100 h12 M114 190 h12"/>
+        </g>
+      </svg>
+      <span class="t" style="left:168px; top:130px">5,20 м</span>
+      <span class="t w" style="left:74px; top:128px; transform:rotate(-90deg)">4,20 м</span>
+    </div>
+    <div class="mb">
+      <h3>Гостиная распознана</h3>
+      <p>5,20 × 4,20 м · пол 21,8 м² · стены 46,7 м²</p>
+      <div class="actions" style="margin:0">
+        <button class="btn ghost" id="camCancel">Отмена</button>
+        <button class="btn acc" id="camAdd">Добавить комнату</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== БАЗА МАТЕРИАЛОВ ==================== -->
+<div class="sheet" id="base">
+  <div class="sheet-h">
+    <div class="in">
+      <div style="flex:1">
+        <h2>База материалов</h2>
+        <p>Закупочные цены — себестоимость. Меняете цену здесь, смета и маржа пересчитываются.</p>
+      </div>
+      <button class="btn ghost sm" id="closeBase">Закрыть</button>
+    </div>
+  </div>
+  <div class="sheet-b">
+    <div style="overflow-x:auto;border-radius:14px">
+      <table class="mtbl" id="mTable"></table>
+    </div>
+    <div class="mtotal" id="mTotals"></div>
+    <p style="font-size:12px;color:var(--mut);margin:14px 0 0;line-height:1.5">
+      Так это устроено в реальности: сметчик продаёт материал по сметной цене, а закупает по своей.
+      Разница — маржа. Если поставщик поднял цену, вы видите это до того, как смета ушла клиенту.
+      В макете это одна таблица, в продукте — своя база на компанию + автообновление прайсов и история цен.
+    </p>
+  </div>
+</div>
+
+<input type="file" id="fileInp" accept=".csv,.txt,.xlsx,.pdf,.dwg,.ifc,.jpg,.jpeg,.png" hidden>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   ДАННЫЕ
+   ============================================================ */
+
+const WORKS = [
+  // группа, id, название работы, ед., материал(продажа) ₽, работа ₽, закупка материала ₽, материал, поставщик
+  {g:'Пол',     id:'dem',   name:'Демонтаж старых покрытий',        u:'м² пола',    m:0,     w:380,   buy:0,     mat:'—',                          sup:'—',          upd:'—'},
+  {g:'Пол',     id:'screed',name:'Стяжка самовыравнивающаяся 40 мм',u:'м² пола',    m:420,   w:430,   buy:305,   mat:'Смесь самовыравнивающаяся 25 кг', sup:'СтройБаза №1',upd:'03.12'},
+  {g:'Пол',     id:'lam',   name:'Ламинат 33 класс, подложка',      u:'м² жилья',   m:780,   w:340,   buy:585,   mat:'Ламинат 33 кл. 8 мм',        sup:'ТД Пол',     upd:'01.12'},
+  {g:'Пол',     id:'tilef', name:'Плитка на пол',                   u:'м² с/у',     m:900,   w:750,   buy:655,   mat:'Керамогранит 600×600',       sup:'Керама Центр',upd:'28.11'},
+  {g:'Пол',     id:'heat',  name:'Тёплый пол, кабель',              u:'м² с/у',     m:1400,  w:900,   buy:1040,  mat:'Кабель тёплого пола 150 Вт/м²',sup:'ТеплоДом',  upd:'26.11'},
+
+  {g:'Стены',   id:'walla', name:'Шпаклёвка + обои под покраску',   u:'м² стен',    m:480,   w:900,   buy:318,   mat:'Обои + шпаклёвка + грунт',   sup:'СтройБаза №1',upd:'03.12'},
+  {g:'Стены',   id:'wallp', name:'Покраска стен в 2 слоя',          u:'м² стен',    m:220,   w:620,   buy:142,   mat:'Краска водоэмульсионная',    sup:'СтройБаза №1',upd:'03.12'},
+  {g:'Стены',   id:'tilew', name:'Плитка на стены',                 u:'м² с/у',     m:950,   w:1100,  buy:690,   mat:'Плитка керамическая 300×600', sup:'Керама Центр',upd:'28.11'},
+  {g:'Стены',   id:'decor', name:'Декоративная штукатурка',         u:'м² жилья',   m:1250,  w:1400,  buy:890,   mat:'Штукатурка декоративная',    sup:'Декор-Про',  upd:'20.11'},
+
+  {g:'Потолок', id:'ceil1', name:'Натяжной потолок, ПВХ',           u:'м² потолка', m:460,   w:280,   buy:332,   mat:'Полотно ПВХ + профиль',      sup:'Потолок-Сервис',upd:'02.12'},
+  {g:'Потолок', id:'ceil2', name:'Потолок ГКЛ + покраска',          u:'м² потолка', m:520,   w:780,   buy:378,   mat:'ГКЛ + профиль + краска',     sup:'СтройБаза №1',upd:'03.12'},
+
+  {g:'Прочее',  id:'plinth',name:'Плинтус с подрезкой',             u:'п.м. перим.',m:130,   w:190,   buy:88,    mat:'Плинтус ПВХ 80 мм',          sup:'ТД Пол',     upd:'01.12'},
+  {g:'Прочее',  id:'door',  name:'Дверь межкомнатная под ключ',      u:'шт',         m:14000, w:4800,  buy:10400, mat:'Дверной блок с фурнитурой',  sup:'Дверной Двор',upd:'30.11'},
+  {g:'Прочее',  id:'elec',  name:'Электрика: точка под ключ',        u:'точек',      m:700,   w:1400,  buy:472,   mat:'Кабель, розетки, подрозетники',sup:'ЭлектроМир',upd:'29.11'},
+  {g:'Прочее',  id:'plumb', name:'Сантехника: разводка и приборы',   u:'компл.',     m:62000, w:83000, buy:43800, mat:'Трубы, фитинги, приборы',    sup:'СантехСбыт', upd:'25.11'}
+];
+
+const DEFAULT_SEL = ['dem','screed','lam','tilef','walla','tilew','ceil1','plinth','door','elec','plumb'];
+
+/* комнаты */
+let rooms = [
+  {n:'Комната 1', t:'live', w:5.2, l:4.2, h:2.7},
+  {n:'Комната 2', t:'live', w:4.4, l:3.6, h:2.7},
+  {n:'Комната 3', t:'live', w:3.4, l:3.0, h:2.7},
+  {n:'Кухня',     t:'live', w:3.8, l:3.2, h:2.7},
+  {n:'Коридор',   t:'live', w:4.0, l:1.6, h:2.7},
+  {n:'Санузел',   t:'bath', w:2.2, l:1.8, h:2.7}
+];
+
+let sel = new Set(DEFAULT_SEL);
+let qtyOverride = {};   // ручная правка объёма
+let internal = false;   // показывать себестоимость
+
+/* ============================================================
+   ОБМЕРЫ
+   ============================================================ */
+function measure(){
+  let floorL=0, floorB=0, wallsL=0, wallsB=0, perL=0, perB=0;
+  rooms.forEach(r=>{
+    const f = (r.w||0)*(r.l||0);
+    const p = 2*((r.w||0)+(r.l||0));
+    const wl = p*(r.h||0)*0.92;   // минус проёмы ~8%
+    floorL += f; perL += p; wallsL += wl;
+    if(r.t === 'bath'){ floorB += f; wallsB += wl; perB += p; }
+  });
+  return {
+    floor: floorL, walls: wallsL, perim: perL,
+    bathFloor: floorB, bathWalls: wallsB,
+    liveFloor: floorL-floorB, liveWalls: wallsL-wallsB
+  };
+}
+
+const r1 = n => Math.round(n*10)/10;
+const fmt = n => new Intl.NumberFormat('ru-RU').format(Math.round(n));
+const money = n => fmt(n)+' ₽';
+
+function qtyFor(id, M){
+  if(qtyOverride[id] !== undefined) return qtyOverride[id];
+  switch(id){
+    case 'dem': case 'screed': case 'ceil1': case 'ceil2': return r1(M.floor);
+    case 'lam': case 'decor': return r1(M.liveFloor);
+    case 'tilef': case 'heat': return r1(M.bathFloor);
+    case 'walla': case 'wallp': return r1(M.liveWalls);
+    case 'tilew': return r1(M.bathWalls);
+    case 'plinth': return r1(M.perim);
+    case 'door': return 5;
+    case 'elec': return Math.round(M.floor*1.1);
+    case 'plumb': return 1;
+    default: return 0;
+  }
+}
+
+/* ============================================================
+   РАСЧЁТ
+   ============================================================ */
+function calc(){
+  const M = measure();
+  const rows = WORKS.filter(w=>sel.has(w.id)).map(w=>{
+    const q = qtyFor(w.id, M);
+    return {...w, q, mat:q*w.m, work:q*w.w, cost:q*w.buy, sum:q*(w.m+w.w)};
+  });
+  const mat = rows.reduce((s,r)=>s+r.mat, 0);
+  const work = rows.reduce((s,r)=>s+r.work, 0);
+  const cost = rows.reduce((s,r)=>s+r.cost, 0);
+  const ns = work*0.24;
+  const sub = mat+work+ns;
+  const vat = sub*0.2;
+  return {M, rows, mat, work, cost, margin: mat-cost, ns, sub, vat,
+          total: sub+vat, area: M.floor};
+}
+
+/* ============================================================
+   РЕНДЕР
+   ============================================================ */
+function renderRooms(){
+  const M = measure();
+  const box = document.getElementById('rooms');
+  box.innerHTML = rooms.map((r,i)=>`
+    <div class="room ${r.t==='bath'?'bath':''}">
+      <div class="room-top">
+        <input value="${r.n}" data-i="${i}" data-k="n" aria-label="название">
+        <select data-i="${i}" data-k="t" aria-label="тип">
+          <option value="live"${r.t==='live'?' selected':''}>жилое</option>
+          <option value="bath"${r.t==='bath'?' selected':''}>санузел</option>
+        </select>
+        <button class="room-del" data-del="${i}" aria-label="удалить">×</button>
+      </div>
+      <div class="dims">
+        <div class="dim"><label>Длина, м</label><input type="number" step="0.1" min="0" value="${r.l}" data-i="${i}" data-k="l"></div>
+        <div class="dim"><label>Ширина, м</label><input type="number" step="0.1" min="0" value="${r.w}" data-i="${i}" data-k="w"></div>
+        <div class="dim"><label>Высота, м</label><input type="number" step="0.05" min="0" value="${r.h}" data-i="${i}" data-k="h"></div>
+      </div>
+      <div class="room-res">пол <b>${r1(r.w*r.l)}</b> м² · стены <b>${r1(2*(r.w+r.l)*r.h*0.92)}</b> м² · периметр <b>${r1(2*(r.w+r.l))}</b> м</div>
+    </div>
+  `).join('');
+
+  box.querySelectorAll('input,select').forEach(el=>{
+    const ev = el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(ev, e=>{
+      const i = +e.target.dataset.i, k = e.target.dataset.k;
+      let v = e.target.value;
+      if(k === 'l' || k === 'w' || k === 'h'){ v = Math.max(0, parseFloat(v)||0); }
+      rooms[i][k] = v;
+      // ручные правки объёмов НЕ стираем — иначе человек теряет свою работу
+      // НЕ перерисовываем список комнат — иначе поле теряет фокус на каждом символе
+      updateRoomResults();
+      renderWorks(); renderSide(); renderSmeta();
+    });
+  });
+  box.querySelectorAll('[data-del]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(rooms.length <= 1){ toast('Нужна хотя бы одна комната'); return; }
+      rooms.splice(+b.dataset.del, 1);
+      qtyOverride = {};
+      renderRooms(); renderWorks(); renderSide(); renderSmeta();
+    });
+  });
+
+  document.getElementById('roomCount').textContent = rooms.length + ' ' +
+    (rooms.length===1?'комната':(rooms.length<5?'комнаты':'комнат'));
+
+  document.getElementById('meas').innerHTML = `
+    <div><span>Площадь пола</span><b class="num">${r1(M.floor)} м²</b></div>
+    <div><span>Площадь стен</span><b class="num">${r1(M.walls)} м²</b></div>
+    <div><span>Потолок</span><b class="num">${r1(M.floor)} м²</b></div>
+    <div><span>Периметр</span><b class="num">${r1(M.perim)} м</b></div>
+  `;
+}
+
+function updateRoomResults(){
+  const M = measure();
+  document.querySelectorAll('.room').forEach((el,i)=>{
+    const r = rooms[i];
+    if(!r) return;
+    const res = el.querySelector('.room-res');
+    if(res) res.innerHTML = 'пол <b>' + r1(r.w*r.l) + '</b> м² · стены <b>' +
+      r1(2*(r.w+r.l)*r.h*0.92) + '</b> м² · периметр <b>' + r1(2*(r.w+r.l)) + '</b> м';
+    el.classList.toggle('bath', r.t === 'bath');
+  });
+  document.getElementById('meas').innerHTML = `
+    <div><span>Площадь пола</span><b class="num">${r1(M.floor)} м²</b></div>
+    <div><span>Площадь стен</span><b class="num">${r1(M.walls)} м²</b></div>
+    <div><span>Потолок</span><b class="num">${r1(M.floor)} м²</b></div>
+    <div><span>Периметр</span><b class="num">${r1(M.perim)} м</b></div>
+  `;
+}
+
+const GROUPS = ['Пол','Стены','Потолок','Прочее'];
+const GDOT = {'Пол':'', 'Стены':'b', 'Потолок':'g', 'Прочее':''};
+
+function renderWorks(){
+  const M = measure();
+  const box = document.getElementById('workCats');
+
+  box.innerHTML = GROUPS.map(g=>{
+    const items = WORKS.filter(w=>w.g === g);
+    const chosen = items.filter(w=>sel.has(w.id)).length;
+    return `<div class="cat">
+      <div class="cat-h"><span class="dot ${GDOT[g]}"></span><span>${g}</span>
+        <span class="cnt">${chosen} из ${items.length}</span></div>
+      <div class="works">
+        ${items.map(w=>{
+          const on = sel.has(w.id);
+          const q = qtyFor(w.id, M);
+          const sum = q*(w.m+w.w);
+          return `<div class="w ${on?'on':''}" data-w="${w.id}">
+            <div class="w-top">
+              <span class="box"><svg viewBox="0 0 12 12"><path d="M2 6.2l2.6 2.6L10 3.4"/></svg></span>
+              <span style="min-width:0">
+                <div class="w-name">${w.name}</div>
+                <div class="w-price"><b>${fmt(w.m+w.w)} ₽</b> / ${w.u}</div>
+              </span>
+              <span class="w-sum">
+                <span class="v">${on?fmt(sum):'—'}</span>
+                <span class="u">${on?'₽':'не выбрано'}</span>
+              </span>
+            </div>
+            <div class="w-qty">
+              <span>объём</span>
+              <input type="number" step="0.1" min="0" value="${q}" data-qi="${w.id}">
+              <span>${w.u.replace('м² ','').replace('м²','м²')}</span>
+              <span class="split">материалы <b>${fmt(q*w.m)}</b> · работа <b>${fmt(q*w.w)}</b></span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('.w').forEach(el=>{
+    el.addEventListener('click', e=>{
+      if(e.target.matches('input')) return;
+      const id = el.dataset.w;
+      if(sel.has(id)) sel.delete(id); else sel.add(id);
+      delete qtyOverride[id];
+      renderWorks(); renderSide(); renderSmeta();
+    });
+  });
+  box.querySelectorAll('[data-qi]').forEach(inp=>{
+    inp.addEventListener('click', e=>e.stopPropagation());
+    inp.addEventListener('input', e=>{
+      const v = Math.max(0, parseFloat(e.target.value)||0);
+      qtyOverride[e.target.dataset.qi] = v;
+      renderSide(); renderSmeta();
+    });
+  });
+
+  const n = sel.size;
+  document.getElementById('selInfo').textContent = n
+    ? 'выбрано ' + n + ' ' + (n===1?'работа':(n<5?'работы':'работ')) + ' · ' +
+      (sel.size === WORKS.length ? 'всё' : 'можно снять лишнее')
+    : 'Ничего не выбрано';
+}
+
+function renderSide(){
+  const c = calc();
+  document.getElementById('sideTotal').textContent = money(c.total);
+  document.getElementById('sidePer').textContent = c.area > 0 && c.total > 0
+    ? fmt(c.total/c.area) + ' ₽/м² · ' + r1(c.area) + ' м²'
+    : 'выберите работы';
+
+  document.getElementById('bMat').textContent = money(c.mat);
+  document.getElementById('bWork').textContent = money(c.work);
+  document.getElementById('bCost').textContent = money(c.cost);
+  document.getElementById('bMarg').textContent = money(c.margin);
+  document.getElementById('bNs').textContent = money(c.ns);
+  document.getElementById('bVat').textContent = money(c.vat);
+  document.getElementById('bTot').textContent = money(c.total);
+
+  const t = c.total || 1;
+  document.getElementById('barMat').style.width = (c.mat/t*100).toFixed(1)+'%';
+  document.getElementById('barWork').style.width = ((c.work+c.ns+c.vat)/t*100).toFixed(1)+'%';
+}
+
+function renderSmeta(){
+  const c = calc();
+  const tbl = document.getElementById('smetaTable');
+  const tot = document.getElementById('smetaTotals');
+
+  document.getElementById('smetaArea').textContent = r1(c.area).toString().replace('.',',');
+  document.getElementById('smetaPos').textContent = c.rows.length + ' ' +
+    (c.rows.length===1?'позиция':(c.rows.length<5?'позиции':'позиций'));
+
+  if(!c.rows.length){
+    tbl.innerHTML = '';
+    tot.innerHTML = `<div class="empty"><div class="e">🧾</div>
+      Пока ничего не выбрано.<br>Вернитесь на шаг «Что делаем» и нажмите на работы.</div>`;
+    return;
+  }
+
+  let html = `<thead><tr>
+    <th>Наименование</th><th class="r">Кол-во</th>
+    <th class="r">Материалы</th><th class="r">Работы</th><th class="r">Итого</th>
+  </tr></thead><tbody>`;
+
+  GROUPS.forEach(g=>{
+    const rs = c.rows.filter(r=>r.g === g);
+    if(!rs.length) return;
+    const gs = rs.reduce((s,r)=>s+r.sum,0);
+    html += `<tr class="sec"><td colspan="4">${g}</td><td class="r">${fmt(gs)}</td></tr>`;
+    rs.forEach(r=>{
+      html += `<tr>
+        <td>${r.name}</td>
+        <td class="r num" style="white-space:nowrap">${r.q} <span style="color:var(--mut);font-size:11px">${r.u}</span></td>
+        <td class="r num">${fmt(r.mat)}</td>
+        <td class="r num">${fmt(r.work)}</td>
+        <td class="r num" style="font-weight:700">${fmt(r.sum)}</td>
+      </tr>`;
+    });
+  });
+
+  html += `<tr class="sum"><td colspan="2">Материалы и работы</td>
+    <td class="r num">${fmt(c.mat)}</td><td class="r num">${fmt(c.work)}</td>
+    <td class="r num">${fmt(c.mat+c.work)}</td></tr>`;
+  if(internal){
+    html += `<tr><td colspan="2" style="color:var(--mut);font-size:12px">
+      <i style="font-style:normal">себестоимость материалов — только для внутреннего расчёта</i></td>
+      <td class="r num" style="color:var(--mut)">${fmt(c.cost)}</td>
+      <td class="r num"></td>
+      <td class="r num" style="color:var(--grn);font-weight:800">+${fmt(c.margin)}</td></tr>`;
+  }
+  html += `</tbody>`;
+  tbl.innerHTML = html;
+
+  tot.innerHTML = `
+    <div class="brow"><span>Накладные и сметная прибыль — 24% от работ</span><b>${fmt(c.ns)} ₽</b></div>
+    <div class="brow"><span>НДС 20%</span><b>${fmt(c.vat)} ₽</b></div>
+    <div style="background:#0D1420;color:#fff;border-radius:11px;padding:13px 15px;margin-top:12px;
+      display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <span style="font-size:13px;font-weight:700">Всего по смете</span>
+      <b style="font-size:20px;letter-spacing:-.6px;font-variant-numeric:tabular-nums">${money(c.total)}</b>
+    </div>
+    <p style="font-size:11.5px;color:var(--mut);margin:10px 0 0;line-height:1.5">
+      Материалы ${fmt(c.mat)} ₽ · работы ${fmt(c.work)} ₽ · накладные ${fmt(c.ns)} ₽ · НДС ${fmt(c.vat)} ₽
+    </p>`;
+}
+
+function renderAll(){ renderRooms(); renderWorks(); renderSide(); renderSmeta(); }
+
+/* ============================================================
+   НАВИГАЦИЯ
+   ============================================================ */
+const panes = [...document.querySelectorAll('.pane')];
+const stepBtns = [...document.querySelectorAll('.step')];
+function go(p){
+  panes.forEach(x=>x.classList.toggle('on', +x.dataset.p === p));
+  stepBtns.forEach((b,i)=>{
+    b.classList.toggle('on', i === p);
+    b.classList.toggle('done', i < p);
+  });
+  window.scrollTo({top:0, behavior:'instant'});
+}
+stepBtns.forEach(b=>b.addEventListener('click', ()=>go(+b.dataset.p)));
+document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click', ()=>go(+b.dataset.goto)));
+
+/* ============================================================
+   КОМНАТЫ / ФОТО
+   ============================================================ */
+function nextRoomName(){
+  let mx = 0;
+  rooms.forEach(r=>{
+    const m = String(r.n).match(/(\d+)\s*$/);
+    if(m) mx = Math.max(mx, +m[1]);
+  });
+  return 'Комната ' + (mx + 1);
+}
+
+document.getElementById('addRoom').addEventListener('click', ()=>{
+  rooms.push({n:nextRoomName(), t:'live', w:3.5, l:4.0, h:2.7});
+  qtyOverride = {};
+  renderAll();
+  toast('Комната добавлена — впишите размеры');
+});
+document.getElementById('byHand').addEventListener('click', ()=>{
+  document.getElementById('rooms').scrollIntoView({behavior:'smooth', block:'center'});
+});
+
+const modal = document.getElementById('modal');
+document.getElementById('byPhoto').addEventListener('click', ()=>{ modal.classList.add('on'); });
+document.getElementById('camCancel').addEventListener('click', ()=>modal.classList.remove('on'));
+document.getElementById('camAdd').addEventListener('click', ()=>{
+  rooms.push({n:nextRoomName(), t:'live', w:5.2, l:4.2, h:2.7});
+  qtyOverride = {};
+  modal.classList.remove('on');
+  renderAll();
+  toast('Комната добавлена из фото: 21,8 м²');
+});
+modal.addEventListener('click', e=>{ if(e.target === modal) modal.classList.remove('on'); });
+
+/* ============================================================
+   ВЫБРАТЬ ВСЁ
+   ============================================================ */
+document.getElementById('selAll').addEventListener('click', ()=>{
+  if(sel.size === WORKS.length){ sel.clear(); }
+  else { WORKS.forEach(w=>sel.add(w.id)); }
+  qtyOverride = {};
+  renderWorks(); renderSide(); renderSmeta();
+});
+
+/* ============================================================
+   CSV
+   ============================================================ */
+document.getElementById('dl').addEventListener('click', ()=>{
+  const c = calc();
+  if(!c.rows.length){ toast('Сначала выберите работы'); return; }
+  const L = [['Наименование','Кол-во','Ед.','Материалы, ₽','Работы, ₽','Итого, ₽']];
+  c.rows.forEach(r=>L.push([r.name, String(r.q).replace('.',','), r.u, fmt(r.mat), fmt(r.work), fmt(r.sum)]));
+  L.push(['Материалы','','','','',fmt(c.mat)]);
+  L.push(['Работы','','','','',fmt(c.work)]);
+  L.push(['Накладные и сметная прибыль (24% от работ)','','','','',fmt(c.ns)]);
+  L.push(['НДС 20%','','','','',fmt(c.vat)]);
+  L.push(['ВСЕГО','','','','',fmt(c.total)]);
+  const csv = '\uFEFF' + L.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = 'Смета_кв42.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Смета выгружена — открывается в Excel');
+});
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+let tt;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(tt);
+  tt = setTimeout(()=>el.classList.remove('show'), 2600);
+}
+
+/* ============================================================
+   БАЗА МАТЕРИАЛОВ
+   ============================================================ */
+function renderBase(){
+  const c = calc();
+  const items = WORKS.filter(w => w.m > 0);
+  const tbl = document.getElementById('mTable');
+
+  tbl.innerHTML = `<thead><tr>
+    <th>Материал</th><th>Работа</th><th class="r">Закупка</th>
+    <th class="r">В смете</th><th class="r">Маржа</th><th>Поставщик</th><th>Цена от</th>
+  </tr></thead><tbody>` + items.map(w=>{
+    const mr = (w.m - w.buy) / w.m * 100;
+    const low = mr < 22;
+    return `<tr>
+      <td><b style="font-size:13px">${w.mat}</b><div class="sup">${w.u}</div></td>
+      <td class="sup" style="max-width:180px;white-space:normal">${w.name}</td>
+      <td class="r"><input class="buy" type="number" min="0" step="10" value="${w.buy}" data-buy="${w.id}"></td>
+      <td class="r num">${fmt(w.m)}</td>
+      <td class="r"><span class="mrg ${low?'low':''}">${mr.toFixed(0)}%</span></td>
+      <td class="sup">${w.sup}</td>
+      <td class="sup">${w.upd}</td>
+    </tr>`;
+  }).join('') + `</tbody>`;
+
+  tbl.querySelectorAll('[data-buy]').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const id = e.target.dataset.buy;
+      const v = Math.max(0, parseFloat(e.target.value) || 0);
+      const item = WORKS.find(w=>w.id === id);
+      if(item){ item.buy = v; }
+      const mr = item ? (item.m - item.buy)/item.m*100 : 0;
+      const cell = e.target.closest('tr').querySelector('.mrg');
+      if(cell){ cell.textContent = mr.toFixed(0)+'%'; cell.className = 'mrg ' + (mr<22?'low':''); }
+      renderSide(); renderSmeta(); updateBaseTotals();
+    });
+  });
+  updateBaseTotals();
+}
+
+function updateBaseTotals(){
+  const c = calc();
+  const pct = c.mat > 0 ? c.margin / c.mat * 100 : 0;
+  document.getElementById('mTotals').innerHTML = `
+    <div><span>Материалы в смете</span><b>${fmt(c.mat)} ₽</b></div>
+    <div><span>Закупка (себестоимость)</span><b>${fmt(c.cost)} ₽</b></div>
+    <div><span>Маржа по материалам</span><b class="g">${fmt(c.margin)} ₽</b></div>
+    <div><span>Средняя маржа</span><b class="g">${pct.toFixed(1).replace('.',',')}%</b></div>`;
+}
+
+document.getElementById('openBase').addEventListener('click', ()=>{
+  renderBase();
+  const b = document.getElementById('base');
+  b.classList.add('on');
+  b.scrollTop = 0;
+});
+document.getElementById('closeBase').addEventListener('click', ()=>{
+  document.getElementById('base').classList.remove('on');
+  renderAll();
+});
+
+document.getElementById('intChk').addEventListener('change', e=>{
+  internal = e.target.checked;
+  renderSmeta();
+  if(internal) toast('Внутренний режим: видна себестоимость и маржа');
+});
+
+/* ============================================================
+   ИМПОРТ ИЗ ФАЙЛА
+   ============================================================ */
+const fileInp = document.getElementById('fileInp');
+
+document.getElementById('byFile').addEventListener('click', ()=>fileInp.click());
+
+/* шаблон CSV — чтобы было что загрузить */
+function csvTemplate(){
+  const L = [
+    ['Комната','Длина','Ширина','Высота','Тип'],
+    ['Комната 1','5.2','4.2','2.7','жилое'],
+    ['Комната 2','4.4','3.6','2.7','жилое'],
+    ['Кухня','3.8','3.2','2.7','жилое'],
+    ['Санузел','2.2','1.8','2.7','санузел']
+  ];
+  const csv = '\uFEFF' + L.map(r=>r.join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = 'шаблон_обмеров.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Шаблон скачан — заполните размеры и загрузите обратно');
+}
+
+fileInp.addEventListener('change', e=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const name = f.name.toLowerCase();
+  const isTable = /\.(csv|txt)$/.test(name);
+
+  if(isTable){
+    const reader = new FileReader();
+    reader.onload = ev => parseRoomsCsv(String(ev.target.result), f.name);
+    reader.readAsText(f, 'utf-8');
+  } else if(/\.(xlsx|xls)$/.test(name)){
+    // Excel-бинарник в браузере не разобрать — честно говорим
+    toast('Excel не читаю в браузере. Сохраните лист как CSV — и загрузите снова');
+    return;
+  } else {
+    // PDF / DWG / IFC / фото — ДЕМО-распознавание, не настоящий разбор
+    toast('Разбираю «' + f.name + '»…');
+    setBusy(true);
+    setTimeout(()=>{
+      setBusy(false);
+      const added = [
+        {n:'Гостиная', t:'live', w:5.2, l:5.6, h:2.7},
+        {n:'Спальня',  t:'live', w:3.6, l:4.4, h:2.7},
+        {n:'Кухня',    t:'live', w:3.2, l:3.8, h:2.7},
+        {n:'Санузел',  t:'bath', w:1.8, l:2.4, h:2.7}
+      ];
+      rooms = added;
+      qtyOverride = {};
+      renderAll();
+      toast('Демо: подставлены 4 помещения. В продукте здесь разбор настоящего файла');
+    }, 1400);
+  }
+  fileInp.value = '';
+});
+
+function setBusy(on){
+  const card = document.querySelector('.ways');
+  if(!card) return;
+  card.style.opacity = on ? '.45' : '1';
+  card.style.pointerEvents = on ? 'none' : '';
+}
+
+function parseRoomsCsv(text, fname){
+  const all = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(!all.length){ toast('Файл пустой'); return; }
+
+  // 1) определяем разделитель по первой строке
+  const first = all[0];
+  const count = ch => (first.match(new RegExp('\\' + ch, 'g')) || []).length;
+  const semi = count(';'), tab = count('\t'), comma = count(',');
+  let delim = ';';
+  if(tab > semi && tab > comma) delim = '\t';
+  else if(comma > semi && comma > tab) delim = ',';
+
+  // 2) если разделитель — запятая, то точка уже десятичная, запятую НЕ трогаем
+  const cell = s => {
+    let v = String(s).trim().replace(/^"|"$/g,'').replace(/""/g,'"');
+    if(delim !== ',') v = v.replace(',', '.');   // запятая = десятичная
+    return v;
+  };
+  const split = l => l.split(delim).map(cell);
+
+  // 3) заголовок определяем по данным, а не по слову «комната»
+  //    если вторая колонка не число — это шапка
+  const isHeader = row => {
+    const c = split(row);
+    if(c.length < 3) return false;
+    const a = parseFloat(c[1]), b = parseFloat(c[2]);
+    return !isFinite(a) || !isFinite(b);
+  };
+  let startAt = isHeader(all[0]) ? 1 : 0;
+
+  const parsed = [];
+  for(let i = startAt; i < all.length; i++){
+    const c = split(all[i]);
+    if(c.length < 3) continue;
+    const a = parseFloat(c[1]), b = parseFloat(c[2]);
+    if(!isFinite(a) || !isFinite(b) || a <= 0 || b <= 0) continue;
+    const hh = parseFloat(c[3]);
+    const tp = (c[4] || '').toLowerCase();
+    parsed.push({
+      n: (c[0] || ('Комната ' + (parsed.length+1))).slice(0, 40),
+      t: (tp.includes('сан') || tp.includes('bath') || tp.includes('wc')) ? 'bath' : 'live',
+      w: b, l: a,
+      h: isFinite(hh) ? Math.min(6, Math.max(2, hh)) : 2.7
+    });
+  }
+
+  if(!parsed.length){
+    toast('Не нашёл размеров. Нужны колонки: название; длина; ширина; высота');
+    return;
+  }
+  rooms = parsed;
+  qtyOverride = {};
+  renderAll();
+  toast('Загружено ' + parsed.length + ' помещений из ' + fname);
+}
+
+/* кнопка шаблона — рядом со способами ввода */
+(function addTemplateBtn(){
+  const ways = document.querySelector('.ways');
+  if(!ways) return;
+  const b = document.createElement('button');
+  b.className = 'addroom';
+  b.style.marginTop = '10px';
+  b.textContent = '↓ Скачать шаблон таблицы для загрузки';
+  b.addEventListener('click', csvTemplate);
+  ways.parentNode.insertBefore(b, ways.nextSibling);
+})();
+
+/* init */
+renderAll();
+</script>
+</body>
+</html>
