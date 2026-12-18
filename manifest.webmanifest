@@ -1,0 +1,11 @@
+{
+  "name": "СМЕТА.AI — калькулятор ремонта",
+  "short_name": "СМЕТА.AI",
+  "description": "Смета ремонта по 12 этапам с выгрузкой в Excel и PDF",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F5F7",
+  "theme_color": "#F4F5F7",
+  "lang": "ru",
+  "icons": [{"src":"assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
